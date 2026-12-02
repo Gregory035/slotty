@@ -31,8 +31,8 @@ export function App() {
 
   useEffect(() => {
     syncSeo(location.pathname);
-    if (isPublicPath(location.pathname)) trackPageView(location.pathname);
-  }, [location.pathname]);
+    if (isPublicPath(location.pathname)) trackPageView(location.pathname + location.search);
+  }, [location.pathname, location.search]);
 
   return (
     <Suspense fallback={<div className="fullscreen-state"><LoadingBlock label="Открываем страницу" /></div>}><Routes>

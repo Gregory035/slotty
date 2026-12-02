@@ -6,7 +6,7 @@ describe('analytics asynchronous initialization', () => {
     vi.resetModules();
     vi.stubEnv('VITE_YM_COUNTER_ID', '112790410');
     vi.stubEnv('VITE_GA_MEASUREMENT_ID', '');
-    vi.stubGlobal('window', {});
+    vi.stubGlobal('window', { location: { origin: 'https://slotty23.ru' } });
     vi.stubGlobal('navigator', { doNotTrack: '0' });
     vi.stubGlobal('localStorage', { getItem: () => 'granted' });
     vi.stubGlobal('document', {
@@ -33,8 +33,32 @@ describe('analytics asynchronous initialization', () => {
     window.ym?.a?.forEach((command) => loadedTag(...command));
     window.ym = loadedTag;
     trackPageView('/online-zapis');
-    expect(loadedTag).toHaveBeenLastCalledWith(112790410, 'hit', '/online-zapis');
+    expect(loadedTag).toHaveBeenLastCalledWith(112790410, 'hit', '/online-zapis', { referer: '/' });
     expect(loadedTag).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps safe UTM labels and only the origin of the external referrer', async () => {
+    Object.assign(document, { referrer: 'https://yandex.ru/search/?text=private-query' });
+    const { trackPageView } = await import('./analytics');
+    trackPageView('/dlya-mastera?utm_source=partner&utm_medium=referral&utm_campaign=solo_start&token=secret&utm_term=name%40example.org#private');
+    trackPageView('/dlya-mastera?utm_source=duplicate');
+    trackPageView('/zapis-cherez-telegram');
+    expect(window.ym?.a?.slice(1)).toEqual([
+      [112790410, 'hit', '/dlya-mastera?utm_source=partner&utm_medium=referral&utm_campaign=solo_start', { referer: 'https://yandex.ru' }],
+      [112790410, 'hit', '/zapis-cherez-telegram', { referer: '/dlya-mastera' }],
+    ]);
+  });
+
+  it('uses the sanitized location and referrer in GA4 as well', async () => {
+    vi.stubEnv('VITE_GA_MEASUREMENT_ID', 'G-TEST123');
+    Object.assign(document, { referrer: 'https://google.com/search?q=private-query' });
+    const { trackPageView } = await import('./analytics');
+    trackPageView('/online-zapis?utm_source=guide&email=private');
+    expect(window.dataLayer?.at(-1)).toEqual(['event', 'page_view', {
+      page_path: '/online-zapis',
+      page_location: 'https://slotty23.ru/online-zapis?utm_source=guide',
+      page_referrer: 'https://google.com/',
+    }]);
   });
 
   it.each(['denied', null])('does not load or queue analytics with consent %s', async (consent) => {

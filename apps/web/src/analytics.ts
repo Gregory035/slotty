@@ -15,6 +15,7 @@ declare global {
 const gaId = (import.meta.env.VITE_GA_MEASUREMENT_ID ?? '').trim();
 const ymId = Number.parseInt((import.meta.env.VITE_YM_COUNTER_ID ?? '').trim(), 10);
 const consentKey = 'slotty-analytics-consent';
+const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
 let initialized = false;
 let lastPageView: string | null = null;
 
@@ -64,14 +65,46 @@ export function initializeAnalytics() {
 }
 
 export function trackPageView(pathname: string) {
-  const pagePath = pathname.split(/[?#]/)[0] || '/';
+  const [unhashed = ''] = pathname.split('#', 1);
+  const queryStart = unhashed.indexOf('?');
+  const pagePath = (queryStart < 0 ? unhashed : unhashed.slice(0, queryStart)) || '/';
   if (!isPublicPath(pagePath)) return;
   if (analyticsConsent() !== 'granted' || navigator.doNotTrack === '1') return;
   initializeAnalytics();
   if (pagePath === lastPageView) return;
+  const referer = lastPageView ?? externalReferrerOrigin();
   lastPageView = pagePath;
-  if (/^G-[A-Z0-9]+$/i.test(gaId)) window.gtag?.('event', 'page_view', { page_path: pagePath });
-  if (Number.isInteger(ymId)) window.ym?.(ymId, 'hit', pagePath);
+
+  const incoming = new URLSearchParams(queryStart < 0 ? '' : unhashed.slice(queryStart + 1));
+  const campaign = new URLSearchParams();
+  for (const key of campaignKeys) {
+    const value = incoming.get(key);
+    // Keep conventional campaign labels, not arbitrary URL data or form values.
+    if (value && /^[\p{L}\p{N}_. -]{1,80}$/u.test(value)) campaign.set(key, value);
+  }
+  const query = campaign.toString();
+  const measuredPath = query ? `${pagePath}?${query}` : pagePath;
+  if (/^G-[A-Z0-9]+$/i.test(gaId)) {
+    window.gtag?.('event', 'page_view', {
+      page_path: pagePath,
+      page_location: new URL(measuredPath, window.location.origin).href,
+      page_referrer: referer ? new URL(referer, window.location.origin).href : '',
+    });
+  }
+  if (Number.isInteger(ymId)) {
+    if (referer) window.ym?.(ymId, 'hit', measuredPath, { referer });
+    else window.ym?.(ymId, 'hit', measuredPath);
+  }
+}
+
+function externalReferrerOrigin(): string | null {
+  if (!document.referrer) return null;
+  try {
+    const url = new URL(document.referrer);
+    return /^https?:$/.test(url.protocol) && url.origin !== window.location.origin ? url.origin : null;
+  } catch {
+    return null;
+  }
 }
 
 export function trackEvent(name: string, params: AnalyticsEventParams = {}) {

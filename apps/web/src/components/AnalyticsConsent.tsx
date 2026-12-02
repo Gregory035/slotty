@@ -13,7 +13,7 @@ export function AnalyticsConsent() {
     setAnalyticsConsent(value);
     if (value === 'granted') {
       initializeAnalytics();
-      trackPageView(window.location.pathname);
+      trackPageView(window.location.pathname + window.location.search);
       initializeWebVitals();
     }
     setVisible(false);

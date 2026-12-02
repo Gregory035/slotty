@@ -38,6 +38,19 @@ export function MasterBookingPage() {
       </ol>
     </section>
 
+    <section className="marketing-flow" aria-labelledby="nail-booking-example">
+      <div>
+        <p className="eyebrow">Пример: мастер маникюра</p>
+        <h2 id="nail-booking-example">Как настроить онлайн-запись на маникюр</h2>
+        <p className="marketing-flow-copy">Допустим, маникюр без покрытия занимает час, а с покрытием — полтора. Сделайте две услуги с разной длительностью: клиентка сразу увидит, какое время подходит для выбранной процедуры.</p>
+      </div>
+      <ol>
+        <li><span>01</span><div><h3>Оставьте в графике только рабочее время</h3><p>Задайте часы приёма и перерывы. Записи, которые вы получили по телефону или в переписке, внесите в календарь, чтобы не предложить это время повторно.</p></div></li>
+        <li><span>02</span><div><h3>Разместите ссылку для записи</h3><p>Добавьте ссылку на бота в описание профиля или закреплённое сообщение. Клиентка выбирает процедуру и время внутри Telegram. <Link className="marketing-card-link" to="/zapis-cherez-telegram">Как подключить запись через Telegram <ArrowRight size={15} /></Link></p></div></li>
+        <li><span>03</span><div><h3>Проверьте путь глазами клиента</h3><p>Перед публикацией ссылки откройте бота и убедитесь, что названия, цены и свободные часы понятны. <a className="marketing-card-link" href="/#demo">Попробовать демо записи <ArrowRight size={15} /></a></p></div></li>
+      </ol>
+    </section>
+
     <AudienceFaq type="master" />
   </MarketingLayout>;
 }
@@ -74,6 +87,19 @@ export function SalonBookingPage() {
       </ol>
     </section>
 
+    <section className="marketing-flow" aria-labelledby="salon-booking-example">
+      <div>
+        <p className="eyebrow">Пример: салон красоты</p>
+        <h2 id="salon-booking-example">Как вести запись на двух мастеров в одном календаре</h2>
+        <p className="marketing-flow-copy">Допустим, один мастер работает утром, другой после обеда. Вместо общего списка свободных часов клиенты видят время специалиста, который оказывает выбранную услугу.</p>
+      </div>
+      <ol>
+        <li><span>01</span><div><h3>Назначьте услуги и график каждому</h3><p>Например, стрижка доступна у обоих мастеров, а окрашивание только у одного. Укажите это в настройках услуг, чтобы не принимать неподходящие записи.</p></div></li>
+        <li><span>02</span><div><h3>Ведите звонки и Telegram в одном календаре</h3><p>Администратор вносит заявки по телефону в ту же панель. Занятые интервалы не предлагаются клиентам, которые <Link className="marketing-card-link" to="/zapis-cherez-telegram">записываются через Telegram</Link>.</p></div></li>
+        <li><span>03</span><div><h3>Проверяйте изменения в одном месте</h3><p>При переносе визита проверьте нового специалиста и время в общем расписании. Если клиент отменил визит, освободившийся слот можно предложить клиенту из листа ожидания.</p></div></li>
+      </ol>
+    </section>
+
     <AudienceFaq type="salon" />
   </MarketingLayout>;
 }
@@ -83,7 +109,7 @@ function Breadcrumb({ current }: { current: string }) {
 }
 
 function Actions({ source, secondaryHref, secondaryLabel }: { source: string; secondaryHref: string; secondaryLabel: string }) {
-  return <><div className="landing-actions"><Link className="primary-button lime-button" to="/app?mode=register" onClick={() => trackEvent('landing_start_trial', { source })}>Начать бесплатно <ArrowRight size={17} /></Link><Link className="text-button" to={secondaryHref}>{secondaryLabel}</Link></div><span className="landing-note">14 дней бесплатно · без карты</span></>;
+  return <><div className="landing-actions"><Link className="primary-button lime-button" to="/app?mode=register" onClick={() => trackEvent('landing_start_trial', { source })}>Начать бесплатно <ArrowRight size={17} /></Link><Link className="text-button" to={secondaryHref}>{secondaryLabel}</Link></div><span className="landing-note">FREE без ограничения по времени · без карты</span></>;
 }
 
 function AudienceFaq({ type }: { type: 'master' | 'salon' }) {
@@ -94,6 +120,7 @@ function AudienceFaq({ type }: { type: 'master' | 'salon' }) {
       {type === 'master' ? <>
         <details><summary>Подойдёт ли Slotty одному специалисту?</summary><p>Да. Можно добавить свои услуги, расписание и принимать записи через Telegram без отдельного администратора.</p></details>
         <details><summary>Клиенту нужно устанавливать приложение?</summary><p>Нет. Mini App открывается внутри Telegram, а отдельная регистрация клиента в Slotty не требуется.</p></details>
+        <details><summary>Сколько стоит онлайн-запись, если я работаю одна или один?</summary><p>На бесплатном тарифе FREE один специалист может принимать до 30 записей в месяц без ограничения по времени. <a href="/#pricing">Посмотреть тарифы Slotty</a>.</p></details>
         <details><summary>Можно ли изменить рабочие часы?</summary><p>Да. Доступные клиенту слоты рассчитываются по актуальному расписанию и уже созданным записям.</p></details>
       </> : <>
         <details><summary>Можно ли настроить отдельный график каждому сотруднику?</summary><p>Да. Доступность рассчитывается отдельно для каждого специалиста с учётом его услуг, рабочего времени и записей.</p></details>
