@@ -47,6 +47,9 @@
     "body-parser": "2.4.0",
     "proxy-addr": "2.0.8",
     "qs": "6.17.1",
+    "@sentry/bundler-plugins": {
+      "minimatch": "11.0.10"
+    },
     "@nestjs/swagger": {
       "js-yaml": "5.4.3"
     }
