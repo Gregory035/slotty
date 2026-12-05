@@ -124,7 +124,7 @@ export function AuthScreen() {
   return (
     <main className="auth-layout">
       <section className="auth-form-wrap">
-        <div className="auth-brand"><Brand /></div>
+        <div className="auth-brand"><Link className="brand-home" to="/" aria-label="Slotty — главная"><Brand /></Link></div>
         <h1>{invitation ? `Присоединиться к ${invitation.companyName}` : mode === 'login' ? 'С возвращением' : mode === 'register' ? 'Создайте аккаунт' : mode === 'forgot' ? 'Восстановить пароль' : 'Новый пароль'}</h1>
         <p className="auth-subtitle">
           {invitationLoading

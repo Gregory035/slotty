@@ -1886,3 +1886,11 @@ input[type='checkbox'] { accent-color: var(--accent); }
   .solo-agenda-list > article { grid-template-columns: 1fr; }
   .solo-agenda-actions { grid-column: 1; }
 }
+
+/* Keep the registration fields comfortable without changing the workspace inputs. */
+@media (max-width: 820px) {
+  .auth-layout { padding-top: 28px; }
+  .auth-layout .auth-brand { margin-bottom: 24px; }
+  .auth-layout .form-stack input:not([type='checkbox']) { min-height: 44px; font-size: 16px; }
+  .analytics-consent .consent-choice { min-height: 44px; }
+}
