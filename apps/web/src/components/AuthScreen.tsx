@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { trackEvent } from '../analytics';
 import { acceptInvitation, getInvitation, login, register, registerInvitation, requestPasswordReset, resetPassword } from '../api';
 import { useAppStore } from '../store';
+import { catalog } from '../../../api/src/billing/catalog';
 import { errorMessage } from '../utils';
 import { Brand } from './Brand';
 import { LEGAL_DOCUMENT_VERSION } from '../legal';
@@ -16,6 +17,7 @@ export function AuthScreen() {
   const setSession = useAppStore((state) => state.setSession);
   const resetToken = new URLSearchParams(location.hash.replace(/^#/, '')).get('token') ?? '';
   const invitationToken = searchParams.get('invite') ?? '';
+  const requestedPlan = searchParams.get('plan');
   const [invitation, setInvitation] = useState<PublicCompanyInvitation | null>(null);
   const [invitationLoading, setInvitationLoading] = useState(Boolean(invitationToken));
   const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'reset'>(() => {
@@ -132,7 +134,9 @@ export function AuthScreen() {
               : mode === 'login'
             ? 'Войдите в рабочее пространство Slotty.'
             : mode === 'register'
-              ? 'Настройте онлайн-запись за несколько минут.'
+              ? !invitationToken && (requestedPlan === null || requestedPlan === 'FREE')
+                ? `Бесплатный тариф: до ${catalog.FREE.limit} записей в месяц. Карта не нужна.`
+                : 'Настройте онлайн-запись за несколько минут.'
               : mode === 'forgot'
                 ? 'Укажите email — отправим одноразовую ссылку для восстановления доступа.'
                 : 'Задайте новый пароль. Ссылка работает один раз.'}
