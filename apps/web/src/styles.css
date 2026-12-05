@@ -1894,3 +1894,30 @@ input[type='checkbox'] { accent-color: var(--accent); }
   .auth-layout .form-stack input:not([type='checkbox']) { min-height: 44px; font-size: 16px; }
   .analytics-consent .consent-choice { min-height: 44px; }
 }
+
+/* Sign-in and registration controls. */
+.auth-form-wrap .auth-tabs button { min-height: 44px; }
+.auth-form-wrap .auth-tabs button.active { box-shadow: inset 0 0 0 1px var(--strong-border); }
+.auth-field-optional { color: var(--muted); font-size: 11px; font-weight: 400; }
+.auth-password-field { display: grid; gap: 6px; }
+.auth-password-control { position: relative; }
+.auth-password-control input { display: block; min-height: 44px; padding-inline-end: 48px; }
+.auth-password-control input:invalid:not(:user-invalid) { border-color: var(--border); }
+.auth-password-toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  width: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+}
+.auth-password-toggle:hover { color: var(--text); background: var(--hover); }
+.auth-field-hint { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.auth-layout .legal-checkbox { gap: 9px; font-size: 12px; }
+.auth-layout .legal-checkbox input { width: 16px !important; height: 16px; flex: none; }
+.auth-layout :is(button,input,a):focus-visible { outline-color: var(--text); }

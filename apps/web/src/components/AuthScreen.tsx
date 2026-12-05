@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { trackEvent } from '../analytics';
 import { acceptInvitation, getInvitation, login, register, registerInvitation, requestPasswordReset, resetPassword } from '../api';
@@ -59,10 +59,15 @@ export function AuthScreen() {
   }, [invitationToken]);
 
   function switchMode(next: 'login' | 'register' | 'forgot') {
+    if (next === mode || busy) return;
     setMode(next);
     setError(null);
     setNotice(null);
-    void navigate(next === 'login' ? '/app' : next === 'register' ? '/app?mode=register' : '/app?mode=forgot-password', { replace: true });
+    const params = new URLSearchParams(searchParams);
+    if (next === 'login') params.delete('mode');
+    else params.set('mode', next === 'register' ? 'register' : 'forgot-password');
+    const query = params.toString();
+    void navigate(query ? `/app?${query}` : '/app', { replace: true });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -142,28 +147,28 @@ export function AuthScreen() {
                 : 'Задайте новый пароль. Ссылка работает один раз.'}
         </p>
 
-        {!invitationToken && (mode === 'login' || mode === 'register') && <div className="auth-tabs" role="tablist">
-          <button type="button" className={mode === 'login' ? 'active' : ''} onClick={() => switchMode('login')}>Вход</button>
-          <button type="button" className={mode === 'register' ? 'active' : ''} onClick={() => switchMode('register')}>Регистрация</button>
+        {!invitationToken && (mode === 'login' || mode === 'register') && <div className="auth-tabs" role="group" aria-label="Вход или регистрация">
+          <button type="button" className={mode === 'login' ? 'active' : ''} aria-pressed={mode === 'login'} disabled={busy} onClick={() => switchMode('login')}>Вход</button>
+          <button type="button" className={mode === 'register' ? 'active' : ''} aria-pressed={mode === 'register'} disabled={busy} onClick={() => switchMode('register')}>Регистрация</button>
         </div>}
 
-        {invitationToken && !invitationLoading && !invitation && <div className="form-stack"><p className="form-error">{error ?? 'Приглашение недействительно или устарело'}</p><Link className="secondary-button" to="/app">Перейти ко входу</Link></div>}
-        {(!invitationToken || invitationLoading || invitation) && <form className="form-stack" onSubmit={submit}>
+        {invitationToken && !invitationLoading && !invitation && <div className="form-stack"><p className="form-error" role="alert">{error ?? 'Приглашение недействительно или устарело'}</p><Link className="secondary-button" to="/app">Перейти ко входу</Link></div>}
+        {(!invitationToken || invitationLoading || invitation) && <form className="form-stack" onSubmit={submit} aria-busy={busy}>
           {mode === 'register' && (
             <div className="form-grid-2">
-              <label>Имя<input name="firstName" required maxLength={50} placeholder="Алексей" /></label>
-              <label>Фамилия<input name="lastName" maxLength={50} placeholder="Громов" /></label>
+              <label>Имя<input name="firstName" autoComplete="given-name" required maxLength={50} placeholder="Алексей" /></label>
+              <label><span>Фамилия <small className="auth-field-optional">необязательно</small></span><input name="lastName" autoComplete="family-name" maxLength={50} placeholder="Громов" /></label>
             </div>
           )}
           {mode !== 'reset' && <label>Email{invitation
             ? <input name="email" required type="email" autoComplete="email" value={invitation.email} readOnly />
-            : <input name="email" required type="email" autoComplete="email" placeholder="owner@example.com" />}
+            : <input name="email" required type="email" autoComplete="email" placeholder="name@example.com" autoCapitalize="none" spellCheck={false} />}
           </label>}
-          {mode !== 'forgot' && <label>Пароль<input name="password" required type="password" minLength={8} maxLength={128} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="Минимум 8 символов" /></label>}
+          {mode !== 'forgot' && <PasswordField key={mode} current={mode === 'login'} />}
           {mode === 'reset' && <label>Повторите пароль<input name="passwordConfirmation" required type="password" minLength={8} maxLength={128} autoComplete="new-password" placeholder="Повторите новый пароль" /></label>}
           {mode === 'register' && <label className="legal-checkbox"><input name="legalAccepted" type="checkbox" required /><span>Я принимаю <Link to="/terms" target="_blank">условия</Link>, <Link to="/privacy" target="_blank">политику конфиденциальности</Link> и даю <Link to="/personal-data" target="_blank">согласие на обработку данных</Link>.</span></label>}
-          {error && <p className="form-error">{error}</p>}
-          {notice && <p className="form-notice">{notice}</p>}
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {notice && <p className="form-notice" role="status">{notice}</p>}
           <button className="primary-button auth-submit" disabled={busy || invitationLoading}>
             {busy ? 'Подождите…' : invitation ? 'Принять приглашение' : mode === 'login' ? 'Войти' : mode === 'register' ? 'Создать аккаунт' : mode === 'forgot' ? 'Отправить ссылку' : 'Сохранить пароль'}
             {!busy && <ArrowRight size={17} />}
@@ -207,6 +212,27 @@ export function AuthScreen() {
 
       </aside>
     </main>
+  );
+}
+
+function PasswordField({ current }: { current: boolean }) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="auth-password-field">
+      <label htmlFor={id}>Пароль</label>
+      <div className="auth-password-control">
+        <input id={id} name="password" type={visible ? 'text' : 'password'} required
+          minLength={8} maxLength={128} autoComplete={current ? 'current-password' : 'new-password'}
+          autoCapitalize="none" spellCheck={false}
+          aria-describedby={current ? undefined : `${id}-hint`} />
+        <button type="button" className="auth-password-toggle" aria-controls={id}
+          aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'} onClick={() => setVisible((value) => !value)}>
+          {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+        </button>
+      </div>
+      {!current && <small className="auth-field-hint" id={`${id}-hint`}>Не менее 8 символов</small>}
+    </div>
   );
 }
 

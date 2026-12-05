@@ -14,6 +14,16 @@ describe('FREE registration copy', () => {
     expect(renderAuth(url)).toContain(copy);
   });
 
+  it('renders an optional surname and a hidden password with an accessible reveal control', () => {
+    const html = renderAuth('/app?mode=register');
+    expect(html).toContain('необязательно');
+    expect(html).toContain('autoComplete="family-name"');
+    expect(html).toContain('type="password"');
+    expect(html).toContain('aria-label="Показать пароль"');
+    expect(html).toContain('Не менее 8 символов');
+    expect(html).toContain('aria-pressed="true"');
+  });
+
   it.each([
     '/app?mode=register&plan=TEAM',
     '/app?mode=register&plan=unexpected',
