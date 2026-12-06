@@ -94,7 +94,30 @@ jobs:
           GHCR_USERNAME: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          printf '%s' "$GHCR_TOKEN" | ssh "$VPS_USER@$VPS_HOST" "docker login ghcr.io -u '$GHCR_USERNAME' --password-stdin"
-          scp -O -o BatchMode=yes -o ConnectTimeout=20 docker-compose.production.yml docker-compose.deploy.yml "$VPS_USER@$VPS_HOST:$VPS_APP_DIR/"
-          scp -O -o BatchMode=yes -o ConnectTimeout=20 scripts/deploy.sh scripts/backup.sh "$VPS_USER@$VPS_HOST:$VPS_APP_DIR/scripts/"
-          ssh "$VPS_USER@$VPS_HOST" "cd '$VPS_APP_DIR' && GHCR_REPOSITORY='${{ steps.images.outputs.repository }}' IMAGE_TAG='$DEPLOY_SHA' PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' sh scripts/deploy.sh"
+          ssh_options=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
+          target="$VPS_USER@$VPS_HOST"
+          retry_transfer() {
+            local attempt
+            for attempt in 1 2 3; do
+              if "$@"; then return 0; fi
+              echo "::warning::SSH preparation failed (attempt $attempt/3)"
+              if (( attempt < 3 )); then sleep "$((attempt * 5))"; fi
+            done
+            return 1
+          }
+          registry_login() {
+            printf '%s' "$GHCR_TOKEN" | ssh "${ssh_options[@]}" "$target" "docker login ghcr.io -u '$GHCR_USERNAME' --password-stdin"
+          }
+          upload_release_files() {
+            ssh "${ssh_options[@]}" "$target" "cd '$VPS_APP_DIR' && tmp=\$(mktemp) && trap 'rm -f -- \"\$tmp\"' EXIT && cat > \"\$tmp\" && printf '%s  %s\\n' '$bundle_hash' \"\$tmp\" | sha256sum -c - && tar -xf \"\$tmp\"" < "$bundle"
+          }
+          bundle="$(mktemp)"
+          trap 'rm -f -- "$bundle"' EXIT
+          tar -cf "$bundle" docker-compose.production.yml docker-compose.deploy.yml scripts/deploy.sh scripts/backup.sh
+          bundle_hash="$(sha256sum "$bundle" | cut -d ' ' -f 1)"
+          echo "Authenticating to the image registry on VPS"
+          retry_transfer registry_login
+          echo "Transferring release files over SSH"
+          retry_transfer upload_release_files
+          echo "Applying release on VPS"
+          ssh "${ssh_options[@]}" "$target" "cd '$VPS_APP_DIR' && GHCR_REPOSITORY='${{ steps.images.outputs.repository }}' IMAGE_TAG='$DEPLOY_SHA' PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' sh scripts/deploy.sh"
