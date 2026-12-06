@@ -67,7 +67,7 @@ test('owner can register, create a company and refresh the private dashboard', a
     await page.getByLabel('Имя').fill('Playwright');
     await page.getByLabel('Фамилия').fill('Test');
     await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Пароль').fill('playwright-password-123');
+    await page.getByLabel('Пароль', { exact: true }).fill('playwright-password-123');
     await page.getByRole('checkbox', { name: /Я принимаю условия/ }).check();
     await page.getByRole('button', { name: 'Создать аккаунт' }).click();
 
